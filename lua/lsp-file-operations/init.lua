@@ -2,9 +2,6 @@
 
 local uv = vim.uv or vim.loop
 
----@diagnostic disable-next-line:deprecated
-local uri_from_fname = (vim.uri and vim.uri.from_fname) and vim.uri.from_fname or vim.uri_from_fname
-
 ---@generic T: table, F
 ---@param t T
 ---@param k any
@@ -59,6 +56,8 @@ local function gen_callback(method)
         ["data.old_name"] = { data.old_name, { "string", "nil" }, true },
       })
 
+      local uri_from_fname = (vim.uri and vim.uri.from_fname) and vim.uri.from_fname
+        or vim.uri_from_fname ---@diagnostic disable-line:deprecated
       local new, old, fname = data.new_name, data.old_name, data.fname or data.folder_name ---@type string|nil|?, string|nil|?, string|nil|?
       for _, client in ipairs(Util.get_clients()) do
         if client.initialized then
