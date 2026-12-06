@@ -15,6 +15,7 @@ function M.is_windows()
 end
 
 ---@param mod string
+---@nodiscard
 function M.mod_exists(mod)
   M.validate({ mod = { mod, { "string" } } })
 
@@ -23,6 +24,7 @@ end
 
 ---@param feature string
 ---@return boolean has
+---@nodiscard
 function M.vim_has(feature)
   M.validate({ feature = { feature, { "string" } } })
 
@@ -31,6 +33,7 @@ end
 
 ---@param mode string
 ---@return integer fmode
+---@nodiscard
 function M.fmode(mode)
   M.validate({ mode = { mode, { "string" } } })
 
@@ -109,6 +112,7 @@ function M.validate(T)
 end
 
 ---@return vim.lsp.Client[] clients
+---@nodiscard
 function M.get_clients()
   return (vim.lsp.get_clients or vim.lsp.get_active_clients)()
 end
@@ -148,15 +152,16 @@ end
 ---@param T table
 ---@param keys string[]
 ---@return lsp.FileOperationRegistrationOptions|nil|? nested_path
+---@nodiscard
 function M.get_nested_path(T, keys)
-  if vim.tbl_isempty(keys) then
-    return T
-  end
-
   M.validate({
     T = { T, { "table" } },
     keys = { keys, { "table" } },
   })
+
+  if vim.tbl_isempty(keys) then
+    return T
+  end
 
   return vim.tbl_isempty(keys) and T
     or (T[keys[1]] ~= nil and M.get_nested_path(T[keys[1]], { unpack(keys, 2) }) or nil)
@@ -166,6 +171,7 @@ end
 ---@param path string
 ---@param is_dir boolean
 ---@return string path
+---@nodiscard
 local function ensure_dir_trailing_slash(path, is_dir)
   M.validate({
     path = { path, { "string" } },
@@ -178,6 +184,7 @@ end
 ---@param name string
 ---@return string absolute_path
 ---@return boolean is_dir
+---@nodiscard
 local function get_absolute_path(name)
   M.validate({ name = { name, { "string" } } })
 
@@ -199,6 +206,7 @@ end
 ---@param name string
 ---@param is_dir boolean
 ---@return boolean matched
+---@nodiscard
 local function match_filter(filter, name, is_dir)
   M.validate({
     filter = { filter, { "table" } },
@@ -247,6 +255,7 @@ end
 
 ---@overload fun(request: "willCreateFiles"|"willDeleteFiles", client: vim.lsp.Client, fname: string): workspace_edit: lsp.WorkspaceEdit|nil|?
 ---@overload fun(request: "willRenameFiles", client: vim.lsp.Client, old_name: string, new_name: string): workspace_edit: lsp.WorkspaceEdit|nil|?
+---@nodiscard
 function M.get_workspace_edit(request, client, fname_or_old_name, new_name)
   M.validate({
     request = { request, { "string" } },
@@ -397,7 +406,6 @@ end
 ---@overload fun(t: T<K, V>, k: K, fallback: F): raw: F|V
 ---@overload fun(t: T<K, V>, k: K, fallback: F, is_rawset: false): raw: F|V
 ---@overload fun(t: T<K, V>, k: K, fallback: (fun(): raw: F), is_rawset: true): raw: F|V
----@nodiscard
 function M.get(t, k, fallback, is_rawset)
   if is_rawset == nil then
     is_rawset = false
