@@ -44,21 +44,22 @@ end
 ---@field will_rename fun(data: { new_name: string, old_name: string })
 local M = {}
 
----@overload fun(method: "didCreate"|"didDelete"|"willCreate"|"willDelete"): callback: fun(data: { fname: string })
+---@overload fun(method: "didCreate"|"didDelete"|"willCreate"|"willDelete"): callback: fun(data: { fname: string }|{ folder_name: string })
 ---@overload fun(method: "didRename"|"willRename"): callback: fun(data: { new_name: string, old_name: string })
 local function gen_callback(method)
   local Util = require("lsp-file-operations.util")
   local mtd = ("workspace/%sFiles"):format(method) --[[@as vim.lsp.protocol.Method]]
   if vim.list_contains({ "didCreate", "didDelete", "didRename" }, method) then
-    return function(data) ---@param data { fname: string }|{ new_name: string, old_name: string }
+    return function(data) ---@param data { fname: string }|{ folder_name: string }|{ new_name: string, old_name: string }
       Util.validate({
         data = { data, { "table" } },
         ["data.fname"] = { data.fname, { "string", "nil" }, true },
+        ["data.folder_name"] = { data.folder_name, { "string", "nil" }, true },
         ["data.new_name"] = { data.new_name, { "string", "nil" }, true },
         ["data.old_name"] = { data.old_name, { "string", "nil" }, true },
       })
 
-      local new, old, fname = data.new_name, data.old_name, data.fname ---@type string|nil|?, string|nil|?, string|nil|?
+      local new, old, fname = data.new_name, data.old_name, data.fname or data.folder_name ---@type string|nil|?, string|nil|?, string|nil|?
       for _, client in ipairs(Util.get_clients()) do
         if client.initialized then
           local cap = Util.get_nested_path(
@@ -79,15 +80,16 @@ local function gen_callback(method)
       end
     end
   elseif vim.list_contains({ "willCreate", "willDelete", "willRename" }, method) then
-    return function(data) ---@param data { fname: string }|{ new_name: string, old_name: string }
+    return function(data) ---@param data { fname: string }|{ folder_name: string }|{ new_name: string, old_name: string }
       Util.validate({
         data = { data, { "table" } },
         ["data.fname"] = { data.fname, { "string", "nil" }, true },
+        ["data.folder_name"] = { data.folder_name, { "string", "nil" }, true },
         ["data.new_name"] = { data.new_name, { "string", "nil" }, true },
         ["data.old_name"] = { data.old_name, { "string" }, true },
       })
 
-      local new, old, fname = data.new_name, data.old_name, data.fname ---@type string|nil|?, string|nil|?, string|nil|?
+      local new, old, fname = data.new_name, data.old_name, data.fname or data.folder_name ---@type string|nil|?, string|nil|?, string|nil|?
       for _, client in ipairs(Util.get_clients()) do
         if client.initialized then
           local cap = Util.get_nested_path(
