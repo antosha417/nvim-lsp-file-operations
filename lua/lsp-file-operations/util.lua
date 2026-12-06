@@ -154,14 +154,14 @@ end
 ---@return lsp.FileOperationRegistrationOptions|nil|? nested_path
 ---@nodiscard
 function M.get_nested_path(T, keys)
+  if vim.tbl_isempty(keys) then
+    return T
+  end
+
   M.validate({
     T = { T, { "table" } },
     keys = { keys, { "table" } },
   })
-
-  if vim.tbl_isempty(keys) then
-    return T
-  end
 
   return vim.tbl_isempty(keys) and T
     or (T[keys[1]] ~= nil and M.get_nested_path(T[keys[1]], { unpack(keys, 2) }) or nil)
