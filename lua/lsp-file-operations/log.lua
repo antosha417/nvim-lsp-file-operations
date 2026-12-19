@@ -27,8 +27,8 @@ local function write_output(msg)
   local fd ---@type integer|nil|?
   if not stat then
     local parent = Util.strip_slash(OUTPUT, ":h")
-    if Util.vim_has("nvim-0.13") then
-      vim.fs.mkdir(parent, { parents = true, mode = Util.fmode("755") })
+    if vim.fs and vim.fs.mkdir then
+      vim.fs.mkdir(parent, { mode = Util.fmode("755"), parents = true })
     else
       assert(
         vim.fn.mkdir(parent, "p") == 1,
@@ -40,10 +40,7 @@ local function write_output(msg)
     assert(uv.fs_close(fd), "Unable to close file descriptor for log file")
   end
 
-  fd = assert(
-    uv.fs_open(OUTPUT, "r", Util.fmode("644")),
-    "Unable to open log file file to read its contents"
-  )
+  fd = assert(uv.fs_open(OUTPUT, "r", Util.fmode("644")), "Unable to open log file for reading")
   stat = uv.fs_stat(OUTPUT)
   local data = nil ---@type string|nil|?
   if stat then
@@ -62,7 +59,7 @@ local function write_output(msg)
 end
 
 local level = "error" ---@type LFO.Log.LogLevels
-local log_tab = nil ---@type { tab: integer, buf: integer }|nil|?
+local log_tab = nil ---@type { buf: integer, tab: integer }|nil|?
 
 ---@class LFO.Log
 local M = {}
@@ -169,9 +166,8 @@ function M.set_level(lvl)
 end
 
 ---@param lvl LFO.Log.LogLevels
----@param notify boolean
+---@param notify? boolean
 ---@return fun(...: any) cb
----@overload fun(lvl: LFO.Log.LogLevels): cb: fun(...: any)
 local function gen_log_func(lvl, notify)
   local Util = require("lsp-file-operations.util")
   Util.validate({
@@ -236,8 +232,7 @@ M.notify_info = gen_log_func("info", true)
 M.notify_warn = gen_log_func("warn", true)
 M.warn = gen_log_func("warn")
 
----@param logfile string
----@overload fun()
+---@param logfile? string
 function M.setup(logfile)
   local Util = require("lsp-file-operations.util")
   Util.validate({ logfile = { logfile, { "string", "nil" }, true } })
@@ -245,8 +240,8 @@ function M.setup(logfile)
   OUTPUT = (logfile and logfile ~= "") and logfile or OUTPUT
 
   local parent = Util.strip_slash(OUTPUT, ":h")
-  if Util.vim_has("nvim-0.13") then
-    vim.fs.mkdir(parent, { parents = true, mode = Util.fmode("755") })
+  if vim.fs and vim.fs.mkdir then
+    vim.fs.mkdir(parent, { mode = Util.fmode("755"), parents = true })
   else
     assert(
       vim.fn.mkdir(parent, "p") == 1,
@@ -263,7 +258,9 @@ function M.setup(logfile)
       once = true,
       callback = function()
         if timer then
-          assert(timer:stop(), "Unable to stop log timer")
+          if not timer:is_closing() then
+            assert(timer:stop(), "Unable to stop log timer")
+          end
           timer = nil
         end
       end,

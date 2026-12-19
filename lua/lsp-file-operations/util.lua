@@ -49,9 +49,8 @@ end
 --- ---
 ---@generic T: table
 ---@param T T
----@param key any
+---@param key? any
 ---@return T NT
----@overload fun(T: T): NT: T
 ---@nodiscard
 function M.dedup(T, key)
   M.validate({
@@ -134,8 +133,7 @@ end
 
 ---@param client vim.lsp.Client
 ---@param method vim.lsp.protocol.Method
----@param params table
----@overload fun(client: vim.lsp.Client, method: vim.lsp.protocol.Method)
+---@param params? table
 function M.client_notify(client, method, params)
   M.validate({
     client = { client, { "table" } },
@@ -366,9 +364,8 @@ function M.rstrip(char, str)
 end
 
 ---@param path string
----@param mods string
+---@param mods? string
 ---@return string stripped_path
----@overload fun(path: string): stripped_path: string
 ---@nodiscard
 function M.strip_slash(path, mods)
   M.validate({

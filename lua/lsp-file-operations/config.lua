@@ -158,40 +158,14 @@ setmetatable(M, {
   end,
 })
 
----@param opts LFOConfig
----@overload fun()
-function M.setup(opts)
-  Util.validate({ opts = { opts, { "table", "nil" }, true } })
-  opts = opts or {}
-
-  Util.validate({
-    ["opts.auto_save"] = { opts.auto_save, { "boolean", "nil" }, true },
-    ["opts.debug"] = { opts.debug, { "boolean", "nil" }, true },
-    ["opts.operations"] = { opts.operations, { "table", "nil" }, true },
-    ["opts.timeout_ms"] = { opts.timeout_ms, { "number", "nil" }, true },
-  })
-
-  config = vim.tbl_deep_extend("force", default_config, opts)
-
-  for k, v in pairs(config.operations) do
-    if type(v) ~= "boolean" then
-      config.operations[k] = default_config.operations[k]
-    end
-  end
-
-  local Log = require("lsp-file-operations.log")
-  Log.setup()
-
-  if config.debug then
-    Log.set_level("debug")
-  end
-
-  local group = vim.api.nvim_create_augroup("LSPFileOps.Integrations", { clear = true })
-  if package.loaded["nvim-tree"] ~= nil then -- nvim-tree integration
+function M.load_nvim_tree()
+  if package.loaded["nvim-tree"] ~= nil then
+    local group = vim.api.nvim_create_augroup("LSPFileOps.Integrations", { clear = false })
     vim.api.nvim_create_autocmd("FileType", {
       group = group,
       pattern = "NvimTree",
       callback = function()
+        local Log = require("lsp-file-operations.log")
         Log.debug("Setting up nvim-tree integration")
 
         local nvim_tree_api = require("nvim-tree.api")
@@ -210,12 +184,52 @@ function M.setup(opts)
       end,
     })
   end
+end
 
+function M.load_triptych()
+  if package.loaded["triptych"] ~= nil then
+    local group = vim.api.nvim_create_augroup("LSPFileOps.Integrations", { clear = false })
+    vim.api.nvim_create_autocmd("FileType", {
+      group = group,
+      pattern = "triptych",
+      callback = function()
+        local Log = require("lsp-file-operations.log")
+        Log.debug("Setting up triptych integration")
+
+        setup_events({
+          didCreateFiles = { "TriptychDidCreateNode" },
+          didDeleteFiles = { "TriptychDidDeleteNode" },
+          didRenameFiles = { "TriptychDidMoveNode" },
+          willCreateFiles = { "TriptychWillCreateNode" },
+          willDeleteFiles = { "TriptychWillDeleteNode" },
+          willRenameFiles = { "TriptychWillMoveNode" },
+        }, function(module, event)
+          vim.api.nvim_create_autocmd("User", {
+            group = "TriptychEvents",
+            pattern = event,
+            callback = function(ev)
+              require("lsp-file-operations")[module](
+                (ev.data.from_path and ev.data.to_path)
+                    and { new_name = ev.data.to_path, old_name = ev.data.from_path }
+                  or { fname = ev.data.path }
+              )
+            end,
+          })
+        end)
+        Log.debug("triptych integration setup complete")
+      end,
+    })
+  end
+end
+
+function M.load_neo_tree()
   if package.loaded["neo-tree"] ~= nil then
+    local group = vim.api.nvim_create_augroup("LSPFileOps.Integrations", { clear = false })
     vim.api.nvim_create_autocmd("FileType", {
       group = group,
       pattern = "neo-tree",
       callback = function()
+        local Log = require("lsp-file-operations.log")
         Log.debug("Setting up neo-tree integration")
 
         local neo_tree_events = require("neo-tree.events")
@@ -246,42 +260,43 @@ function M.setup(opts)
       end,
     })
   end
+end
 
-  if package.loaded["triptych"] ~= nil then -- triptych integration
-    vim.api.nvim_create_autocmd("FileType", {
-      group = group,
-      pattern = "triptych",
-      callback = function()
-        Log.debug("Setting up triptych integration")
+---@param opts? LFOConfig
+function M.setup(opts)
+  Util.validate({ opts = { opts, { "table", "nil" }, true } })
+  opts = opts or {}
 
-        setup_events({
-          didCreateFiles = { "TriptychDidCreateNode" },
-          didDeleteFiles = { "TriptychDidDeleteNode" },
-          didRenameFiles = { "TriptychDidMoveNode" },
-          willCreateFiles = { "TriptychWillCreateNode" },
-          willDeleteFiles = { "TriptychWillDeleteNode" },
-          willRenameFiles = { "TriptychWillMoveNode" },
-        }, function(module, event)
-          vim.api.nvim_create_autocmd("User", {
-            group = "TriptychEvents",
-            pattern = event,
-            callback = function(ev)
-              require("lsp-file-operations")[module](
-                (ev.data.from_path and ev.data.to_path)
-                    and { new_name = ev.data.to_path, old_name = ev.data.from_path }
-                  or { fname = ev.data.path }
-              )
-            end,
-          })
-        end)
-        Log.debug("triptych integration setup complete")
-      end,
-    })
+  Util.validate({
+    ["opts.auto_save"] = { opts.auto_save, { "boolean", "nil" }, true },
+    ["opts.debug"] = { opts.debug, { "boolean", "nil" }, true },
+    ["opts.operations"] = { opts.operations, { "table", "nil" }, true },
+    ["opts.timeout_ms"] = { opts.timeout_ms, { "number", "nil" }, true },
+  })
+
+  config = vim.tbl_deep_extend("force", default_config, opts)
+
+  for k, v in pairs(config.operations) do
+    if type(v) ~= "boolean" then
+      config.operations[k] = default_config.operations[k]
+    end
   end
+
+  local Log = require("lsp-file-operations.log")
+  Log.setup()
+
+  if config.debug then
+    Log.set_level("debug")
+  end
+
+  M.load_nvim_tree()
+  M.load_neo_tree()
+  M.load_triptych()
 
   if config.auto_save then
     local cb = vim.lsp.util.apply_workspace_edit
-    vim.lsp.util.apply_workspace_edit = function(workspace_edit, position_encoding) ---@diagnostic disable-line:duplicate-set-field
+    ---@diagnostic disable-next-line:duplicate-set-field
+    vim.lsp.util.apply_workspace_edit = function(workspace_edit, position_encoding)
       assert(pcall(cb, workspace_edit, position_encoding), "Failed to apply workspace edit")
       save_buffers(extract_uris(workspace_edit))
     end

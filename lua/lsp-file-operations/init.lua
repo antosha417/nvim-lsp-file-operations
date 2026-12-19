@@ -56,9 +56,9 @@ local function gen_callback(method)
         ["data.old_name"] = { data.old_name, { "string", "nil" }, true },
       })
 
-      local uri_from_fname = (vim.uri and vim.uri.from_fname) and vim.uri.from_fname
-        or vim.uri_from_fname ---@diagnostic disable-line:deprecated
-      local new, old, fname = data.new_name, data.old_name, data.fname or data.folder_name ---@type string|nil|?, string|nil|?, string|nil|?
+      local new = data.new_name --[[@as string|nil|?]]
+      local old = data.old_name --[[@as string|nil|?]]
+      local fname = data.fname or data.folder_name --[[@as string|nil|?]]
       for _, client in ipairs(Util.get_clients()) do
         if client.initialized then
           local cap = Util.get_nested_path(
@@ -66,6 +66,8 @@ local function gen_callback(method)
             { "server_capabilities", "workspace", "fileOperations", method }
           )
           if cap and Util.matches_filters(cap.filters or {}, fname or old) then
+            ---@diagnostic disable-next-line:deprecated
+            local uri_from_fname = vim.uri and vim.uri.from_fname or vim.uri_from_fname
             local params = {
               files = {
                 fname and { uri = uri_from_fname(fname) }
@@ -124,7 +126,7 @@ setmetatable(M, {
 
     ---@cast k string
     local value = nil
-    if Util.mod_exists("lsp-file-operations." .. k) then
+    if Util.mod_exists("lsp-file-operations." .. k) and k ~= "init" then
       value = get(self, k, require("lsp-file-operations." .. k))
     elseif k == "get_config" then
       value = get(self, k, self.config.get)
@@ -247,9 +249,8 @@ end
 ---https://github.com/Crysthamus/nvim-file-operations/blob/main/lua/nvim-file-operations.lua
 ---
 ---@param fname string
----@param opts { dir?: boolean, overwrite?: boolean }
+---@param opts? { dir?: boolean, overwrite?: boolean }
 ---@return boolean success
----@overload fun(fname: string): success: boolean
 function M.create(fname, opts)
   M.util.validate({
     fname = { fname, { "string" } },
@@ -353,8 +354,10 @@ end
 
 ---Sourced from `Crysthamus/nvim-file-operations`:
 ---https://github.com/Crysthamus/nvim-file-operations/blob/main/lua/nvim-file-operations.lua
+---@param new_name string
+---@param old_name string
+---@return boolean success
 ---@overload fun(new_name: string): success: boolean
----@overload fun(new_name: string, old_name: string): success: boolean
 function M.rename(new_name, old_name)
   M.util.validate({
     new_name = { new_name, { "string" } },
