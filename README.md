@@ -124,13 +124,14 @@ require("lsp-file-operations").setup()
 
 ## Setup
 
-Simply call:
+To configure the plugin, you must call `setup()`:
 
 ```lua
 require("lsp-file-operations").setup()
 ```
 
-The default options are:
+<details>
+<summary><b><ins>Default Options</ins></b></summary>
 
 ```lua
 {
@@ -154,6 +155,8 @@ The default options are:
   timeout_ms = 10000,
 }
 ```
+
+</details>
 
 ### LSP Capabilities
 
@@ -225,15 +228,35 @@ This plugin comes with the `:LFO` user command:
 ## API
 
 You can also trigger any of these events manually from the main module.
-Credits to [@Crysthamus](https://github.com/Crysthamus/nvim-file-operations) as the implementation was based on theirs.
+Credits to [@Crysthamus](https://github.com/Crysthamus) as the implementation was based on theirs.
 
 ### `create()`
 
-You can now trigger a workspace event for file creation (`willCreate` and `didCreate`):
+You can now trigger a workspace event for file creation (`willCreate`, then `didCreate`):
 
 ```lua
 require("lsp-file-operations").create("<PATH/TO/FILE>")
 ```
+
+- If the desired path already exists, but you wish to overwrite it, you must pass
+  `{ overwrite = true }` as a second argument:
+
+  ```lua
+  require("lsp-file-operations").create("<PATH/TO/FILE>", { overwrite = true })
+  ```
+
+- If the desired path is intended to be a directory, you must pass `{ dir = true }` as
+  a second argument:
+
+  ```lua
+  require("lsp-file-operations").create("<PATH/TO/DIR>", { dir = true })
+  ```
+
+- You can combine both options in case you're trying to overwrite a directory:
+
+  ```lua
+  require("lsp-file-operations").create("<PATH/TO/DIR>", { dir = true, overwrite = true })
+  ```
 
 ### `delete()`
 
@@ -264,15 +287,21 @@ require("lsp-file-operations").rename(
 
 ## Contributing
 
-PRs are always welcome.
+Pull Requests are always welcome.
 
-This project uses [StyLua](https://github.com/JohnnyMorganz/StyLua). Please run `stylua .` before committing.
+This project uses [StyLua](https://github.com/JohnnyMorganz/StyLua). Before committing first install StyLua,
+then make sure to run the following command:
+
+```sh
+stylua .
+```
 
 ---
 
 ## Credits
 
-- [Crysthamus/nvim-file-operations](https://github.com/Crysthamus/nvim-file-operations)
+Thanks to [@Crysthamus](https://github.com/Crysthamus) for their improvements in [Crysthamus/nvim-file-operations](https://github.com/Crysthamus/nvim-file-operations).
+Check their repository for an alternative!
 
 ---
 
